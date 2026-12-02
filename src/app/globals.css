@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* ChainLine design tokens (from the Stitch design system) */
+@theme {
+  --color-primary: #1f3a5f;
+  --color-primary-hover: #182e4c;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #eef2f7;
+
+  --color-background: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-low: #f7f7f5;
+  --color-surface-mid: #efefec;
+  --color-surface-high: #e4e4e0;
+
+  --color-ink: #1a1a1a;
+  --color-ink-2: #5f5f5a;
+  --color-ink-3: #8a8a85;
+  --color-line: #e4e4e0;
+  --color-line-strong: #d4d4cf;
+
+  --color-approved: #15803d;
+  --color-approved-bg: #dcfce7;
+  --color-approved-seg: #22a06b;
+  --color-inspection: #b45309;
+  --color-inspection-bg: #fef3c7;
+  --color-inspection-seg: #f5a524;
+  --color-rejected: #b91c1c;
+  --color-rejected-bg: #fee2e2;
+  --color-rejected-seg: #e5484d;
+  --color-partly: #6d28d9;
+  --color-partly-bg: #ede9fe;
+  --color-partly-seg: #8b5cf6;
+  --color-idle: #6b7280;
+  --color-idle-bg: #f3f4f6;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html,
+body {
+  background: var(--color-background);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+.hatched {
+  background-color: #ececE8;
+  background-image: repeating-linear-gradient(-45deg, transparent, transparent 4px, #dcdbd6 4px, #dcdbd6 5px);
+}
+
+.grid-paper {
+  background-image:
+    linear-gradient(to right, rgba(31, 58, 95, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 58, 95, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+::selection {
+  background: #cfdbea;
+}
