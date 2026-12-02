@@ -106,3 +106,45 @@ describe("stuck stretches and waiting RFIs", () => {
     expect(waitingForInspection(rfis, now).map((r) => r.id)).toEqual([1]);
   });
 });
+
+import { checkPlanTotals, validatePlanRows } from "../src/lib/domain/plan";
+
+describe("monthly plan upload", () => {
+  const layers = [
+    { id: 1, code: "EMB", name: "Embankment" },
+    { id: 3, code: "GSB", name: "GSB" },
+  ];
+  it("accepts codes or names and parses months", () => {
+    const [a, b] = validatePlanRows(
+      [
+        { month: "2026-07", layer: "gsb", planned_km: "2.2" },
+        { month: "2026-07", layer: "Embankment", planned_km: "2.5" },
+      ],
+      layers
+    );
+    expect(a.errors).toEqual([]);
+    expect(a.layerId).toBe(3);
+    expect(a.month.toISOString()).toBe("2026-07-01T00:00:00.000Z");
+    expect(b.layerId).toBe(1);
+  });
+  it("flags bad rows with line numbers", () => {
+    const rows = validatePlanRows(
+      [
+        { month: "July", layer: "XYZ", planned_km: "abc" },
+        { month: "2026-07", layer: "GSB", planned_km: "1" },
+        { month: "2026-07", layer: "GSB", planned_km: "1" },
+      ],
+      layers
+    );
+    expect(rows[0].line).toBe(2);
+    expect(rows[0].errors).toHaveLength(3);
+    expect(rows[2].errors).toContain("duplicate month and layer");
+  });
+  it("refuses a plan longer than the package", () => {
+    const rows = validatePlanRows(
+      Array.from({ length: 9 }, (_, i) => ({ month: `2026-0${i + 1}`, layer: "GSB", planned_km: "2.5" })),
+      layers
+    );
+    expect(checkPlanTotals(rows, 20)[0]).toMatch(/22.50 km/);
+  });
+});

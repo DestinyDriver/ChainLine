@@ -98,10 +98,14 @@ async function main() {
   // ---- PKG-1: rich history. Approved extents per layer (km), built in 500 m RFIs.
   const start = 240; // days ago the work began
   const extents = [16, 14, 9, 6, 3, 1.5];
+  // Days between successive approvals per layer; never faster than the layer below,
+  // so each 500 m chunk is always approved after the chunk underneath it.
+  let pace = 0;
   for (const [L, km] of extents.entries()) {
     const chunks = Math.round((km * 1000) / 500);
+    pace = Math.max(pace, Math.floor((start - 5 - L * 25) / chunks));
     for (let k = 0; k < chunks; k++) {
-      const approvedAt = daysAgo(start - (k * 5 + L * 25));
+      const approvedAt = daysAgo(start - (k * pace + L * 25));
       const eng = k % 3 === 0 ? mehta : sharma;
       await rfi(p1, L, k * 500, (k + 1) * 500, "APPROVED", { contractor: shree, engineer: eng, approvedAt });
     }
