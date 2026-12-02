@@ -1,0 +1,137 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CONTRACTOR
+  ENGINEER
+  PM
+  ADMIN
+}
+
+enum RfiStatus {
+  DRAFT
+  SUBMITTED
+  SCHEDULED
+  INSPECTED
+  APPROVED
+  REJECTED
+  PARTLY_APPROVED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  company      String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  // Contractors are tied to the packages they hold; engineers to the packages they inspect.
+  packages     Package[] @relation("PackageUsers")
+  raisedRfis   Rfi[]     @relation("RfiContractor")
+  assignedRfis Rfi[]     @relation("RfiEngineer")
+  auditLogs    AuditLog[]
+}
+
+model Package {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique // PKG-1
+  name       String
+  startM     Int      @default(0) // chainage in metres
+  endM       Int      @default(20000)
+  contractor String
+  createdAt  DateTime @default(now())
+
+  users User[]      @relation("PackageUsers")
+  rfis  Rfi[]
+  plans PlanEntry[]
+}
+
+model Layer {
+  id        Int    @id @default(autoincrement())
+  code      String @unique // GSB
+  name      String
+  order     Int    @unique // 1 = bottom (Embankment)
+  rfis      Rfi[]
+  plans     PlanEntry[]
+}
+
+model Rfi {
+  id         Int       @id @default(autoincrement())
+  number     String    @unique // PKG-1/GSB/0042/R1
+  baseNumber String // PKG-1/GSB/0042
+  revision   Int       @default(0)
+  packageId  Int
+  layerId    Int
+  fromM      Int
+  toM        Int
+  status     RfiStatus @default(DRAFT)
+  description String   @default("")
+
+  contractorId Int
+  engineerId   Int?
+
+  // Partial approval keeps the approved sub-range here; the rest moves to a new revision.
+  approvedFromM Int?
+  approvedToM   Int?
+
+  scheduledFor DateTime?
+  submittedAt  DateTime?
+  inspectedAt  DateTime?
+  decidedAt    DateTime?
+  decisionNote String?
+
+  parentId     Int?
+  version      Int      @default(0) // optimistic lock
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  package    Package @relation(fields: [packageId], references: [id])
+  layer      Layer   @relation(fields: [layerId], references: [id])
+  contractor User    @relation("RfiContractor", fields: [contractorId], references: [id])
+  engineer   User?   @relation("RfiEngineer", fields: [engineerId], references: [id])
+  parent     Rfi?    @relation("RfiRevisions", fields: [parentId], references: [id])
+  revisions  Rfi[]   @relation("RfiRevisions")
+
+  @@index([packageId, layerId, status])
+  @@index([baseNumber])
+}
+
+model PlanEntry {
+  id        Int      @id @default(autoincrement())
+  packageId Int
+  layerId   Int
+  month     DateTime // first day of the month, UTC
+  plannedKm Float // km planned in that month (not cumulative)
+  createdAt DateTime @default(now())
+
+  package Package @relation(fields: [packageId], references: [id])
+  layer   Layer   @relation(fields: [layerId], references: [id])
+
+  @@unique([packageId, layerId, month])
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  entityType String
+  entityId   Int
+  action     String
+  field      String?
+  oldValue   String?
+  newValue   String?
+  userId     Int?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+}
