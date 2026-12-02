@@ -203,7 +203,7 @@ async function conflictError(tx, id) {
     }),
   ]);
   const secs = last ? Math.max(1, Math.round((Date.now() - last.createdAt.getTime()) / 1000)) : null;
-  const when = secs == null ? "" : secs < 90 ? ` ${secs} seconds ago` : ` at ${last.createdAt.toLocaleString("en-IN")}`;
+  const when = secs == null ? "" : secs < 90 ? ` ${secs} second${secs === 1 ? "" : "s"} ago` : ` at ${last.createdAt.toLocaleString("en-IN")}`;
   return new ApiError(
     409,
     `This RFI was ${STATUS_LABEL[current.status].toLowerCase()} by ${last?.user?.name ?? "another user"}${when}. Your action was not applied.`,
