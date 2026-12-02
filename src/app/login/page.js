@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Spotlight } from "@/components/fx/spotlight";
@@ -14,29 +13,35 @@ const DEMO = [
 ];
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null); // "form" or the demo email being signed in
 
   async function signIn(e, creds) {
     e?.preventDefault();
-    setBusy(true);
-    setError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(creds ?? { email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error);
-      setBusy(false);
-      return;
+    const body = creds ?? { email, password };
+    if (creds) {
+      // Show which account is being used.
+      setEmail(creds.email);
+      setPassword(creds.password);
     }
-    router.replace(data.role === "CONTRACTOR" || data.role === "ENGINEER" ? "/rfis" : "/dashboard");
-    router.refresh();
+    setBusy(creds ? creds.email : "form");
+    setError("");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({ error: `Server error (${res.status}). Is the database running?` }));
+      if (!res.ok) throw new Error(data.error ?? "Sign-in failed");
+      // Full page load so the new session cookie is used everywhere (middleware + server components).
+      window.location.assign(data.role === "CONTRACTOR" || data.role === "ENGINEER" ? "/rfis" : "/dashboard");
+    } catch (err) {
+      setError(err.message === "Failed to fetch" ? "Can't reach the server. Is the app running?" : err.message);
+      setBusy(null);
+    }
   }
 
   return (
@@ -105,10 +110,10 @@ export default function LoginPage() {
             </label>
             {error && <p className="text-rejected text-[12px]">{error}</p>}
             <button
-              disabled={busy}
+              disabled={!!busy}
               className="w-full h-9 rounded bg-primary hover:bg-primary-hover text-white font-medium flex items-center justify-center gap-2 disabled:opacity-70"
             >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Sign in"}
+              {busy === "form" ? <Loader2 className="w-4 h-4 animate-spin" /> : "Sign in"}
             </button>
           </form>
 
@@ -119,15 +124,23 @@ export default function LoginPage() {
                 <li key={d.email}>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={!!busy}
                     onClick={(e) => signIn(e, { email: d.email, password: "password123" })}
-                    className="group w-full flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-surface-low text-left"
+                    className={`group w-full flex items-center justify-between px-2.5 py-1.5 rounded text-left transition-colors disabled:cursor-wait ${
+                      busy === d.email ? "bg-primary-container" : "hover:bg-surface-low"
+                    } ${busy && busy !== d.email ? "opacity-50" : ""}`}
                   >
                     <span>
                       <span className="text-[12px] font-medium">{d.label}</span>
                       <span className="text-[12px] text-ink-3"> · {d.who}</span>
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-ink-3 group-hover:text-primary transition-transform group-hover:translate-x-0.5" />
+                    {busy === d.email ? (
+                      <span className="flex items-center gap-1.5 text-[11.5px] text-primary font-medium">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Signing in…
+                      </span>
+                    ) : (
+                      <ArrowRight className="w-3.5 h-3.5 text-ink-3 group-hover:text-primary transition-transform group-hover:translate-x-0.5" />
+                    )}
                   </button>
                 </li>
               ))}

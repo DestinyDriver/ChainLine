@@ -6,11 +6,10 @@ function Beam({ side }) {
   const left = side === "left";
   return (
     <motion.div
-      initial={{ opacity: 0, x: left ? -80 : 80 }}
-      animate={{ opacity: 1, x: 0 }}
+      initial={{ opacity: 0, x: left ? -80 : 80, rotate: left ? -1 : 1 }}
+      animate={{ opacity: 1, x: 0, rotate: left ? -1 : 1 }}
       transition={{ duration: 1.4, ease: [0.2, 0, 0, 1] }}
       className={`pointer-events-none absolute top-0 h-[120%] w-[56%] ${left ? "left-0" : "right-0"}`}
-      style={{ transform: `rotate(${left ? -1 : 1}deg)` }}
     >
       <div
         className="absolute top-0 h-[1100px] w-[560px]"

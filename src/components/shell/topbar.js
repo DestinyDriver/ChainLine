@@ -29,8 +29,7 @@ export function Topbar({ user, packages, activeId, pending }) {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
+    window.location.assign("/login");
   }
 
   const initials = user.name.replace(/^Er\.\s*/, "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("");

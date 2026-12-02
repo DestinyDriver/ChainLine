@@ -23,7 +23,6 @@ services:
     environment:
       DATABASE_URL: postgresql://chainline:chainline@db:5432/chainline?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-local-demo-secret-change-me-before-deploying}
-      INSECURE_COOKIES: "1" # plain http on localhost
     ports:
       - "3000:3000"
 
